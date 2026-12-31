@@ -298,6 +298,23 @@
     container?.classList.remove('invalid');
     const fieldError = container?.querySelector('.field-error');
     if (fieldError) fieldError.textContent = '';
+    const guestCard = event.target.closest('.guest-card');
+    if (guestCard && event.target.matches('[data-field="above12"], [data-field="age4to11"]')) {
+      const ageFields = [...guestCard.querySelectorAll('.guest-age-field')];
+      ageFields.forEach((field) => {
+        field.classList.remove('invalid');
+        field.querySelector('.field-error').textContent = '';
+      });
+      const above12 = guestCard.querySelector('[data-field="above12"]:checked')?.value;
+      const age4to11 = guestCard.querySelector('[data-field="age4to11"]:checked')?.value;
+      if (above12 === 'Yes' && age4to11 === 'Yes') {
+        const conflict = 'A guest cannot be both over 12 and between 4–11.';
+        ageFields.forEach((field) => {
+          field.classList.add('invalid');
+          field.querySelector('.field-error').textContent = conflict;
+        });
+      }
+    }
     const groupName = event.target.name;
     if (groupName === 'attending') document.querySelector('[data-error="attending"]').textContent = '';
     if (groupName === 'bringingGuest') document.querySelector('[data-error="bringingGuest"]').textContent = '';
@@ -320,6 +337,29 @@
         if (error) error.textContent = input.validity.typeMismatch ? 'Enter a valid email address.' : 'Please complete this field.';
       }
     });
+    let guestAgesValid = true;
+    if (selectedValue('bringingGuest') === 'Yes') {
+      guestList.querySelectorAll('.guest-card').forEach((card) => {
+        const above12 = card.querySelector('[data-field="above12"]:checked')?.value || '';
+        const age4to11 = card.querySelector('[data-field="age4to11"]:checked')?.value || '';
+        const ageFields = [...card.querySelectorAll('.guest-age-field')];
+        let ageError = '';
+        if (!above12 && !age4to11) {
+          ageError = 'Answer at least one age question.';
+          guestAgesValid = false;
+        } else if (above12 === 'Yes' && age4to11 === 'Yes') {
+          ageError = 'A guest cannot be both over 12 and between 4–11.';
+          guestAgesValid = false;
+        }
+        if (ageError) {
+          ageFields.forEach((field) => {
+            field.classList.add('invalid');
+            field.querySelector('.field-error').textContent = ageError;
+          });
+          if (!invalidInput) invalidInput = ageFields[0].querySelector('input');
+        }
+      });
+    }
     if (!attending) document.querySelector('[data-error="attending"]').textContent = 'Please choose whether you’ll be attending.';
     if (!selectedValue('bringingGuest')) document.querySelector('[data-error="bringingGuest"]').textContent = 'Please choose yes or no.';
     const valid = form.elements.fullName.checkValidity()
@@ -327,7 +367,7 @@
       && form.elements.childCount.checkValidity()
       && Boolean(attending)
       && Boolean(selectedValue('bringingGuest'))
-      && (selectedValue('bringingGuest') !== 'Yes' || (guestList.children.length > 0 && [...guestList.querySelectorAll('input:required, select:required')].every((input) => input.checkValidity())));
+      && (selectedValue('bringingGuest') !== 'Yes' || (guestList.children.length > 0 && [...guestList.querySelectorAll('input:required, select:required')].every((input) => input.checkValidity()) && guestAgesValid));
     if (!valid && invalidInput) invalidInput.focus({ preventScroll: false });
     else if (!attending) form.querySelector('input[name="attending"]')?.focus();
     else if (!selectedValue('bringingGuest')) form.querySelector('input[name="bringingGuest"]')?.focus();

@@ -1,7 +1,7 @@
 const SPREADSHEET_ID = '1OKrpcybB4opJPbnIraFnknG36hvCwsKEXG0_XVPKeqk';
 const SHEET_NAME = 'Program RSVPs';
 const GUEST_SHEET_NAME = 'Guest Details';
-const API_VERSION = 'guest-details-tab-v7';
+const API_VERSION = 'guest-details-tab-v8';
 const RESPONSE_ID_HEADER = 'Response ID';
 const HEADERS = [
   'Submitted at (UTC)',
@@ -270,8 +270,13 @@ function validatePayload(data) {
     if (!guest || typeof guest.guestName !== 'string' || !guest.guestName.trim() || guest.guestName.length > 120) {
       throw new Error('A guest name is required.');
     }
-    if (!['Yes', 'No'].includes(guest.above12)) throw new Error('Guest over-12 answer is required.');
-    if (!['Yes', 'No'].includes(guest.age4to11)) throw new Error('Guest 4–11 answer is required.');
+    if (!['', 'Yes', 'No'].includes(guest.above12) || !['', 'Yes', 'No'].includes(guest.age4to11)) {
+      throw new Error('Invalid guest age answer.');
+    }
+    if (!guest.above12 && !guest.age4to11) throw new Error('At least one guest age answer is required.');
+    if (guest.above12 === 'Yes' && guest.age4to11 === 'Yes') {
+      throw new Error('Guest age answers cannot both be Yes.');
+    }
     if (typeof guest.inviterName !== 'string' || !guest.inviterName.trim() || guest.inviterName.length > 120) {
       throw new Error('The inviting person name is required.');
     }
