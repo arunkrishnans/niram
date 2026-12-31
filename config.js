@@ -1,7 +1,7 @@
 /* Change CURRENT_EVENT to 'christmasNewYear', 'vishuEasterEid', or 'onam'. */
 const EVENT_CONFIG = {
   CURRENT_EVENT: 'christmasNewYear',
-  GOOGLE_APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbwQyjPwLaBk7LbAWphQRV-gm6vPNbKsosYuyvuPFh4j0eaLl0xGUa2wtOPuujFDk5aEPg/exec',
+  GOOGLE_APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbz6ECV34cvCLen9qeeB0x-oQ3a7nD513FLF0-ruGAi6PnYuGRVF-OkEFasyhYHQyCZa_Q/exec',
   EVENTS: {
     christmasNewYear: {
       name: 'Christmas & New Year Celebration',
