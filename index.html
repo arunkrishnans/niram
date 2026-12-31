@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#103b35" />
+    <meta name="description" content="RSVP for the NIRAM celebration." />
+    <title>NIRAM Celebration · RSVP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="config.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true"><span>✦</span><span>✧</span><span>✳</span><span>✦</span><span>✧</span><span>✳</span></div>
+    <main class="page-shell">
+      <section class="hero" id="top" aria-labelledby="event-title">
+        <div class="hero-copy">
+          <p class="organization-name">NIRAM</p>
+          <p class="organization-subtitle">New Mexico Malayalis</p>
+          <span class="title-divider" aria-hidden="true"></span>
+          <h1 id="event-title">Christmas &amp; New Year Celebration</h1>
+        </div>
+      </section>
+      <section class="form-card" aria-label="NIRAM program RSVP form">
+        <form id="rsvp-form" novalidate>
+          <div class="section-heading"><span class="section-number">01</span><div><h3>Your details</h3></div></div>
+          <div class="field-grid">
+            <label class="field field-wide"><span>Your full name <b>*</b></span><input name="fullName" autocomplete="name" placeholder="Enter your name" required maxlength="120" /><small class="field-error"></small></label>
+          </div>
+          <div class="divider"></div>
+          <fieldset class="choice-field"><legend><span class="section-number">02</span><span><strong>Will you be attending the <span class="event-inline-name">celebration</span>?</strong></span><b>*</b></legend><div class="choice-row"><label class="choice-card"><input type="radio" name="attending" value="Yes" required /><span class="choice-emoji">🥳</span><span><strong>Yes, I will attend</strong><small>Count me in</small></span><span class="radio-indicator"></span></label><label class="choice-card"><input type="radio" name="attending" value="No" required /><span class="choice-emoji">💌</span><span><strong>No, I will not attend</strong><small>Sorry, I can’t make it</small></span><span class="radio-indicator"></span></label></div><small class="field-error" data-error="attending"></small></fieldset>
+          <div class="attendance-details" id="attendance-details">
+            <div class="section-heading"><span class="section-number">03</span><div><h3>How many are coming?</h3></div></div>
+            <div class="field-grid">
+              <label class="field"><span>How many individuals over the age of 12 (including yourself) from your family will be attending? <b>*</b></span><input type="number" name="adultCount" min="1" max="50" inputmode="numeric" placeholder="Number of people" required /><small class="field-error"></small></label>
+              <label class="field"><span>How many children between the ages of 4 and 11 from your family will be attending?</span><input type="number" name="childCount" min="0" max="50" inputmode="numeric" placeholder="Number of children" /><small class="field-error"></small></label>
+            </div>
+            <fieldset class="food-field"><legend>What is your main food preference?</legend><div class="choice-row"><label class="choice-card"><input type="radio" name="foodPreference" value="Vegetarian" /><span class="choice-emoji">🥗</span><span><strong>Vegetarian</strong></span><span class="radio-indicator"></span></label><label class="choice-card"><input type="radio" name="foodPreference" value="Non-Vegetarian" /><span class="choice-emoji">🍗</span><span><strong>Non-Vegetarian</strong></span><span class="radio-indicator"></span></label></div></fieldset>
+          </div>
+          <div class="guest-invite" id="guest-invite">
+            <div class="guest-question"><div class="guest-icon">＋</div><div><strong>Are you bringing any guest?</strong><small>If yes, add their details below.</small></div><b>*</b></div>
+            <div class="choice-row compact"><label class="choice-card"><input type="radio" name="bringingGuest" value="Yes" required /><span><strong>Yes</strong></span><span class="radio-indicator"></span></label><label class="choice-card"><input type="radio" name="bringingGuest" value="No" required /><span><strong>No</strong></span><span class="radio-indicator"></span></label></div>
+            <small class="field-error" data-error="bringingGuest"></small>
+            <div id="guests-section" class="guests-section" hidden><div class="guest-section-title"><div><h4>Guest details</h4><p>Please add the details for each guest.</p></div></div><div id="guest-list"></div><button class="add-guest" type="button" id="add-guest"><span>＋</span> Add another guest</button></div>
+          </div>
+          <div class="submit-row"><button class="submit-button" type="submit"><span>Send my RSVP</span><span class="button-arrow">→</span></button><p class="required-note">Fields marked <b>*</b> are required</p></div>
+          <div class="form-message" id="form-message" role="status" aria-live="polite" hidden></div>
+        </form>
+        <div class="success-panel" id="success-panel" hidden><div class="success-icon">✓</div><p class="form-kicker">RSVP RECEIVED</p><h2>Thanks for letting us know!</h2><p id="success-message">We can’t wait to celebrate with you.</p><div class="success-confetti" aria-hidden="true">✦　✧　✳　✦</div><button type="button" class="text-button" id="edit-response">Edit my response</button></div>
+      </section>
+      <footer class="page-footer"><span>Made by Arun Krishnan</span><span id="footer-event">NIRAM Celebration</span></footer>
+    </main>
+    <template id="guest-template"><article class="guest-card"><div class="guest-card-top"><span class="guest-count">Guest</span><button type="button" class="remove-guest" aria-label="Remove guest">Remove</button></div><div class="field-grid"><label class="field field-wide"><span>Guest name <b>*</b></span><input data-field="guestName" placeholder="Enter guest’s full name" required maxlength="120" /></label><fieldset class="guest-age-field field-wide"><legend>Is the guest above 12 years old? <b>*</b></legend><div class="choice-row compact"><label class="choice-card"><input data-field="above12" type="radio" value="Yes" required /><span><strong>Yes</strong></span><span class="radio-indicator"></span></label><label class="choice-card"><input data-field="above12" type="radio" value="No" required /><span><strong>No</strong></span><span class="radio-indicator"></span></label></div></fieldset></div></article></template>
+  </body>
+</html>
