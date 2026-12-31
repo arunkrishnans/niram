@@ -94,3 +94,6 @@
 :root[data-theme="winter"] .title-divider{background:#f4c77d}
 :root[data-theme="winter"] .page-footer{color:#ffe3de}
 :root[data-theme="winter"] .page-footer .heart{color:#ffe0bc}
+.draft-status{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px;padding:12px 14px;border:1px solid #c8dfd0;border-radius:10px;background:#f1f8f2;color:#315e46;font-size:13px;line-height:1.45}
+.draft-status button{flex:none;border:0;background:transparent;color:#315e46;text-decoration:underline;text-underline-offset:2px;font:600 12px 'DM Sans',sans-serif;padding:5px}
+@media(max-width:520px){.draft-status{align-items:flex-start;flex-direction:column;font-size:12px}.draft-status button{padding-left:0}}

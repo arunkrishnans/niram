@@ -1,7 +1,8 @@
 const SPREADSHEET_ID = '1OKrpcybB4opJPbnIraFnknG36hvCwsKEXG0_XVPKeqk';
 const SHEET_NAME = 'Program RSVPs';
 const GUEST_SHEET_NAME = 'Guest Details';
-const API_VERSION = 'guest-details-tab-v3';
+const API_VERSION = 'guest-details-tab-v5';
+const RESPONSE_ID_HEADER = 'Response ID';
 const HEADERS = [
   'Submitted at (UTC)',
   'Event key',
@@ -14,6 +15,7 @@ const HEADERS = [
   'Bringing a guest',
   'Guest count',
   'Guest details moved to Guest Details tab',
+  RESPONSE_ID_HEADER,
 ];
 const GUEST_HEADERS = [
   'RSVP submitted at (UTC)',
@@ -53,6 +55,8 @@ function doPost(e) {
       }
       setGuestHeaders(guestSheet);
       migrateLegacyGuestRows(sheet, guestSheet);
+      const responseIdColumn = ensureHeaderColumn(sheet, RESPONSE_ID_HEADER);
+      const guestResponseIdColumn = ensureHeaderColumn(guestSheet, RESPONSE_ID_HEADER);
       const submittedAt = new Date();
       const row = [
         submittedAt,
@@ -67,18 +71,30 @@ function doPost(e) {
         data.guests.length,
         '',
       ];
-      sheet.appendRow(row);
+      while (row.length < sheet.getLastColumn()) row.push('');
+      row[responseIdColumn - 1] = data.responseId;
+      const existingRsvpRow = findRowByValue(sheet, responseIdColumn, data.responseId);
+      if (existingRsvpRow) {
+        sheet.getRange(existingRsvpRow, 1, 1, row.length).setValues([row]);
+      } else {
+        sheet.appendRow(row);
+      }
+
+      if (existingRsvpRow) deleteGuestRowsForResponse(guestSheet, guestResponseIdColumn, data.responseId);
       if (data.guests.length) {
         const guestRows = data.guests.map(function (guest) {
-          return [
+          const guestRow = [
             submittedAt,
             safeCell(data.eventName),
             safeCell(guest.inviterName),
             safeCell(guest.guestName),
             guest.above12,
           ];
+          while (guestRow.length < guestSheet.getLastColumn()) guestRow.push('');
+          guestRow[guestResponseIdColumn - 1] = data.responseId;
+          return guestRow;
         });
-        guestSheet.getRange(guestSheet.getLastRow() + 1, 1, guestRows.length, GUEST_HEADERS.length).setValues(guestRows);
+        guestSheet.getRange(guestSheet.getLastRow() + 1, 1, guestRows.length, guestSheet.getLastColumn()).setValues(guestRows);
       }
     } finally {
       lock.releaseLock();
@@ -90,13 +106,64 @@ function doPost(e) {
   }
 }
 
-function doGet() {
+function doGet(e) {
+  const params = e && e.parameter ? e.parameter : {};
+  if (params.action === 'status') {
+    const callback = String(params.callback || '');
+    const responseId = String(params.responseId || '');
+    if (!/^__[A-Za-z0-9_]{1,100}$/.test(callback) || !/^[A-Za-z0-9_-]{10,120}$/.test(responseId)) {
+      return jsonResponse({ ok: false, error: 'Invalid status check.' });
+    }
+    let found = false;
+    try {
+      const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME);
+      if (sheet) {
+        const responseColumn = findHeaderColumn(sheet, RESPONSE_ID_HEADER);
+        if (responseColumn) found = Boolean(findRowByValue(sheet, responseColumn, responseId));
+      }
+    } catch (error) {
+      console.error(error && error.stack ? error.stack : error);
+    }
+    return ContentService.createTextOutput(callback + '(' + JSON.stringify({ ok: true, found: found, responseId: responseId }) + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
   return jsonResponse({
     ok: true,
     message: 'NIRAM RSVP endpoint is ready.',
     version: API_VERSION,
     guestDetailsSheet: GUEST_SHEET_NAME,
   });
+}
+
+function findHeaderColumn(sheet, header) {
+  const lastColumn = sheet.getLastColumn();
+  if (!lastColumn) return 0;
+  const headers = sheet.getRange(1, 1, 1, lastColumn).getDisplayValues()[0];
+  return headers.findIndex(function (value) { return value.trim() === header; }) + 1;
+}
+
+function ensureHeaderColumn(sheet, header) {
+  const existing = findHeaderColumn(sheet, header);
+  if (existing) return existing;
+  const column = Math.max(sheet.getLastColumn(), 0) + 1;
+  sheet.getRange(1, column).setValue(header);
+  return column;
+}
+
+function findRowByValue(sheet, column, value) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return 0;
+  const match = sheet.getRange(2, column, lastRow - 1, 1).createTextFinder(value).matchEntireCell(true).findNext();
+  return match ? match.getRow() : 0;
+}
+
+function deleteGuestRowsForResponse(sheet, responseIdColumn, responseId) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+  const matches = sheet.getRange(2, responseIdColumn, lastRow - 1, 1).getDisplayValues();
+  for (let index = matches.length - 1; index >= 0; index -= 1) {
+    if (matches[index][0] === responseId) sheet.deleteRow(index + 2);
+  }
 }
 
 // Run once from the Apps Script editor to move guest JSON from older RSVP rows.
@@ -122,10 +189,12 @@ function migrateExistingGuestRows() {
 }
 
 function setGuestHeaders(guestSheet) {
-  guestSheet.getRange(1, 1, 1, GUEST_HEADERS.length).setValues([GUEST_HEADERS]);
-  if (guestSheet.getLastColumn() > GUEST_HEADERS.length) {
+  GUEST_HEADERS.forEach(function (header, index) { guestSheet.getRange(1, index + 1).setValue(header); });
+  const headers = guestSheet.getRange(1, 1, 1, Math.max(guestSheet.getLastColumn(), GUEST_HEADERS.length)).getDisplayValues()[0];
+  if (headers.length > GUEST_HEADERS.length && !headers[GUEST_HEADERS.length]) {
     guestSheet.getRange(1, GUEST_HEADERS.length + 1).setValue('Legacy age 4–11 answer (previous form)');
   }
+  ensureHeaderColumn(guestSheet, RESPONSE_ID_HEADER);
 }
 
 function migrateLegacyGuestRows(rsvpSheet, guestSheet) {
@@ -180,6 +249,7 @@ function migrateLegacyGuestRows(rsvpSheet, guestSheet) {
 
 function validatePayload(data) {
   if (!data || typeof data !== 'object') throw new Error('Invalid payload.');
+  if (typeof data.responseId !== 'string' || !/^[A-Za-z0-9_-]{10,120}$/.test(data.responseId)) throw new Error('Invalid response ID.');
   ['eventKey', 'eventName', 'fullName'].forEach(function (key) {
     if (typeof data[key] !== 'string' || !data[key].trim() || data[key].length > 300) {
       throw new Error('Invalid field: ' + key);

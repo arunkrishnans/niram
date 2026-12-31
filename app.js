@@ -10,6 +10,29 @@
   const successPanel = document.getElementById('success-panel');
   const submitButton = form.querySelector('[type="submit"]');
   const maxGuests = 12;
+  const storageKey = `niram-rsvp:${settings.CURRENT_EVENT}`;
+  const retentionMs = 40 * 24 * 60 * 60 * 1000;
+
+  function createResponseId() {
+    return globalThis.crypto?.randomUUID?.()
+      || `rsvp-${Date.now()}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+  }
+
+  function readSavedResponse() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      if (!saved || !saved.payload || saved.expiresAt <= Date.now()) {
+        localStorage.removeItem(storageKey);
+        return null;
+      }
+      saved.hasSubmitted = saved.hasSubmitted ?? Boolean(saved.submitted);
+      return saved;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  let savedResponse = readSavedResponse();
 
   if (!eventInfo) {
     document.getElementById('event-title').textContent = 'Celebration RSVP';
@@ -64,6 +87,123 @@
     formMessage.hidden = true;
   }
 
+  function capturePayload() {
+    return {
+      eventKey: settings.CURRENT_EVENT,
+      eventName: eventInfo.name,
+      fullName: form.elements.fullName.value.trim(),
+      attending: selectedValue('attending'),
+      adultCount: Number(form.elements.adultCount.value || 0),
+      childCount: Number(form.elements.childCount.value || 0),
+      foodPreference: selectedValue('foodPreference'),
+      bringingGuest: selectedValue('bringingGuest'),
+      guests: guestData(),
+    };
+  }
+
+  function saveResponseLocally(payload, submitted = false) {
+    const now = Date.now();
+    savedResponse = {
+      responseId: savedResponse?.responseId || createResponseId(),
+      payload,
+      submitted,
+      hasSubmitted: submitted || Boolean(savedResponse?.hasSubmitted),
+      savedAt: now,
+      expiresAt: now + retentionMs,
+    };
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(savedResponse));
+    } catch (_) {
+      showMessage('This browser could not save your response. You can still submit it, but editing later on this device may not be available.');
+    }
+    updateSavedStatus();
+    return savedResponse;
+  }
+
+  function updateSavedStatus() {
+    const status = document.getElementById('draft-status');
+    if (!savedResponse) {
+      status.hidden = true;
+      submitButton.querySelector('span:first-child').textContent = 'Send my RSVP';
+      return;
+    }
+    status.hidden = false;
+    const expiry = new Date(savedResponse.expiresAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    document.getElementById('draft-status-text').textContent = savedResponse.submitted
+      ? `Your submitted RSVP is saved in this browser until ${expiry}. Edit the form and submit again to update it.`
+      : savedResponse.hasSubmitted
+        ? `Your changes to the submitted RSVP are saved on this device until ${expiry}. Submit to update the spreadsheet.`
+        : `Your RSVP is being saved in this browser until ${expiry}. You can return on this device to finish it.`;
+    submitButton.querySelector('span:first-child').textContent = savedResponse.hasSubmitted ? 'Update my RSVP' : 'Send my RSVP';
+  }
+
+  function restoreSavedResponse() {
+    if (!savedResponse?.payload) return;
+    const data = savedResponse.payload;
+    form.elements.fullName.value = data.fullName || '';
+    const attending = form.querySelector(`input[name="attending"][value="${data.attending}"]`);
+    if (attending) {
+      attending.checked = true;
+      updateGuestQuestions();
+    }
+    form.elements.adultCount.value = data.adultCount ?? '';
+    form.elements.childCount.value = data.childCount ?? '';
+    const food = form.querySelector(`input[name="foodPreference"][value="${data.foodPreference}"]`);
+    if (food) food.checked = true;
+    const bringGuests = form.querySelector(`input[name="bringingGuest"][value="${data.bringingGuest}"]`);
+    if (bringGuests) {
+      bringGuests.disabled = false;
+      bringGuests.checked = true;
+      updateGuestDetails();
+    }
+    if (data.bringingGuest === 'Yes') {
+      guestList.replaceChildren();
+      const guests = data.guests?.length ? data.guests : [{}];
+      guests.forEach((guest, index) => {
+        appendGuest();
+        const card = guestList.querySelectorAll('.guest-card')[index];
+        if (!card) return;
+        card.querySelector('[data-field="guestName"]').value = guest.guestName || '';
+        const ageChoice = card.querySelector(`[data-field="above12"][value="${guest.above12}"]`);
+        if (ageChoice) ageChoice.checked = true;
+      });
+      guestsSection.hidden = false;
+    }
+    updateSavedStatus();
+  }
+
+  async function confirmSavedOnServer(responseId) {
+    return new Promise((resolve, reject) => {
+      const callbackName = `__niramStatus_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      const script = document.createElement('script');
+      let timeoutId;
+      const cleanup = () => {
+        clearTimeout(timeoutId);
+        script.remove();
+        delete window[callbackName];
+      };
+      window[callbackName] = (result) => {
+        cleanup();
+        resolve(Boolean(result?.ok && result?.found));
+      };
+      script.onerror = () => {
+        cleanup();
+        reject(new Error('Could not verify RSVP with the spreadsheet.'));
+      };
+      const checkUrl = new URL(settings.GOOGLE_APPS_SCRIPT_URL);
+      checkUrl.searchParams.set('action', 'status');
+      checkUrl.searchParams.set('responseId', responseId);
+      checkUrl.searchParams.set('callback', callbackName);
+      checkUrl.searchParams.set('_', String(Date.now()));
+      script.src = checkUrl.href;
+      timeoutId = setTimeout(() => {
+        cleanup();
+        reject(new Error('Timed out checking the RSVP status.'));
+      }, 12000);
+      document.head.append(script);
+    });
+  }
+
   function selectedValue(name) {
     return form.querySelector(`input[name="${name}"]:checked`)?.value || '';
   }
@@ -81,6 +221,7 @@
     card.querySelector('.remove-guest').addEventListener('click', () => {
       card.remove();
       renumberGuests();
+      saveResponseLocally(capturePayload(), false);
     });
     guestList.append(fragment);
     guestsSection.hidden = false;
@@ -92,7 +233,7 @@
       card.querySelector('.guest-count').textContent = `Guest ${index + 1}`;
       card.querySelectorAll('[data-field="above12"]').forEach((input) => { input.name = `guestAbove12-${index + 1}`; });
     });
-    guestsSection.hidden = guestList.children.length === 0;
+    guestsSection.hidden = selectedValue('bringingGuest') !== 'Yes';
   }
 
   function updateGuestQuestions() {
@@ -135,10 +276,25 @@
 
   form.querySelectorAll('input[name="attending"]').forEach((input) => input.addEventListener('change', updateGuestQuestions));
   form.querySelectorAll('input[name="bringingGuest"]').forEach((input) => input.addEventListener('change', updateGuestDetails));
-  document.getElementById('add-guest').addEventListener('click', appendGuest);
+  document.getElementById('add-guest').addEventListener('click', () => {
+    appendGuest();
+    saveResponseLocally(capturePayload(), false);
+  });
   form.addEventListener('input', (event) => {
     event.target.closest('.field')?.classList.remove('invalid');
+    const error = event.target.closest('.field')?.querySelector('.field-error');
+    if (error) error.textContent = '';
     clearMessage();
+    saveResponseLocally(capturePayload(), false);
+  });
+  form.addEventListener('change', (event) => {
+    const fieldError = event.target.closest('.field')?.querySelector('.field-error');
+    if (fieldError) fieldError.textContent = '';
+    const groupName = event.target.name;
+    if (groupName === 'attending') document.querySelector('[data-error="attending"]').textContent = '';
+    if (groupName === 'bringingGuest') document.querySelector('[data-error="bringingGuest"]').textContent = '';
+    clearMessage();
+    saveResponseLocally(capturePayload(), false);
   });
 
   function validateForm() {
@@ -162,7 +318,7 @@
       && form.elements.childCount.checkValidity()
       && Boolean(attending)
       && Boolean(selectedValue('bringingGuest'))
-      && (selectedValue('bringingGuest') !== 'Yes' || [...guestList.querySelectorAll('input:required, select:required')].every((input) => input.checkValidity()));
+      && (selectedValue('bringingGuest') !== 'Yes' || (guestList.children.length > 0 && [...guestList.querySelectorAll('input:required, select:required')].every((input) => input.checkValidity())));
     if (!valid && invalidInput) invalidInput.focus({ preventScroll: false });
     else if (!attending) form.querySelector('input[name="attending"]')?.focus();
     else if (!selectedValue('bringingGuest')) form.querySelector('input[name="bringingGuest"]')?.focus();
@@ -190,31 +346,25 @@
       return;
     }
 
-    const payload = {
-      eventKey: settings.CURRENT_EVENT,
-      eventName: eventInfo.name,
-      fullName: form.elements.fullName.value.trim(),
-      attending: selectedValue('attending'),
-      adultCount: Number(form.elements.adultCount.value),
-      childCount: Number(form.elements.childCount.value || 0),
-      foodPreference: selectedValue('foodPreference'),
-      bringingGuest: selectedValue('bringingGuest'),
-      guests: guestData(),
-      submittedAt: new Date().toISOString(),
-    };
+    const payload = { ...capturePayload(), submittedAt: new Date().toISOString() };
+    const response = saveResponseLocally(payload, false);
+    payload.responseId = response.responseId;
     submitButton.disabled = true;
     submitButton.querySelector('span:first-child').textContent = 'Sending…';
     try {
       const body = new URLSearchParams({ payload: JSON.stringify(payload) });
       await fetch(settings.GOOGLE_APPS_SCRIPT_URL, { method: 'POST', mode: 'no-cors', body });
+      const confirmed = await confirmSavedOnServer(response.responseId);
+      if (!confirmed) throw new Error('The RSVP was not confirmed in Google Sheets.');
+      saveResponseLocally(payload, true);
       form.hidden = true;
       successPanel.hidden = false;
       successPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (error) {
-      showMessage('We couldn’t send your RSVP. Please check your connection and try again. Your answers are still here.');
+      showMessage('We couldn’t confirm this RSVP in Google Sheets. Your answers are saved in this browser. Please check the connection or ask the organizer before retrying.');
     } finally {
       submitButton.disabled = false;
-      submitButton.querySelector('span:first-child').textContent = 'Send my RSVP';
+      updateSavedStatus();
     }
   });
 
@@ -223,4 +373,23 @@
     form.hidden = false;
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+
+  document.getElementById('clear-saved-response').addEventListener('click', () => {
+    try { localStorage.removeItem(storageKey); } catch (_) { /* Storage may be blocked. */ }
+    savedResponse = null;
+    guestList.replaceChildren();
+    guestsSection.hidden = true;
+    form.reset();
+    attendanceDetails.classList.remove('not-attending');
+    form.querySelectorAll('input, select').forEach((input) => {
+      input.disabled = false;
+      input.readOnly = false;
+    });
+    form.querySelectorAll('.field.invalid').forEach((field) => field.classList.remove('invalid'));
+    form.querySelectorAll('.field-error, [data-error]').forEach((error) => { error.textContent = ''; });
+    updateSavedStatus();
+    clearMessage();
+  });
+
+  restoreSavedResponse();
 })();

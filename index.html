@@ -26,6 +26,7 @@
       </section>
       <section class="form-card" aria-label="NIRAM program RSVP form">
         <form id="rsvp-form" novalidate>
+          <div class="draft-status" id="draft-status" role="status" aria-live="polite" hidden><span id="draft-status-text"></span><button type="button" id="clear-saved-response">Clear saved response</button></div>
           <div class="section-heading"><span class="section-number">01</span><div><h3>Your details</h3></div></div>
           <div class="field-grid">
             <label class="field field-wide"><span>Your full name <b>*</b></span><input name="fullName" autocomplete="name" placeholder="Enter your name" required maxlength="120" /><small class="field-error"></small></label>
