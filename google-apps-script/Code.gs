@@ -1,7 +1,7 @@
 const SPREADSHEET_ID = '1OKrpcybB4opJPbnIraFnknG36hvCwsKEXG0_XVPKeqk';
 const SHEET_NAME = 'Program RSVPs';
 const GUEST_SHEET_NAME = 'Guest Details';
-const API_VERSION = 'guest-details-tab-v6';
+const API_VERSION = 'guest-details-tab-v7';
 const RESPONSE_ID_HEADER = 'Response ID';
 const HEADERS = [
   'Submitted at (UTC)',
@@ -23,6 +23,7 @@ const GUEST_HEADERS = [
   'Inviter name',
   'Guest name',
   'Above 12?',
+  'Between 4–11?',
 ];
 
 function doPost(e) {
@@ -89,6 +90,7 @@ function doPost(e) {
             safeCell(guest.inviterName),
             safeCell(guest.guestName),
             guest.above12,
+            guest.age4to11,
           ];
           while (guestRow.length < guestSheet.getLastColumn()) guestRow.push('');
           guestRow[guestResponseIdColumn - 1] = data.responseId;
@@ -190,10 +192,6 @@ function migrateExistingGuestRows() {
 
 function setGuestHeaders(guestSheet) {
   GUEST_HEADERS.forEach(function (header, index) { guestSheet.getRange(1, index + 1).setValue(header); });
-  const headers = guestSheet.getRange(1, 1, 1, Math.max(guestSheet.getLastColumn(), GUEST_HEADERS.length)).getDisplayValues()[0];
-  if (headers.length > GUEST_HEADERS.length && !headers[GUEST_HEADERS.length]) {
-    guestSheet.getRange(1, GUEST_HEADERS.length + 1).setValue('Legacy age 4–11 answer (previous form)');
-  }
   ensureHeaderColumn(guestSheet, RESPONSE_ID_HEADER);
 }
 
@@ -223,7 +221,8 @@ function migrateLegacyGuestRows(rsvpSheet, guestSheet) {
     if (!Array.isArray(guests) || !guests.length) return;
     const validGuests = guests.every(function (guest) {
       return guest && typeof guest.guestName === 'string' && guest.guestName.trim()
-        && ['Yes', 'No'].includes(guest.above12);
+        && ['Yes', 'No'].includes(guest.above12)
+        && (!Object.prototype.hasOwnProperty.call(guest, 'age4to11') || ['Yes', 'No'].includes(guest.age4to11));
     });
     if (!validGuests) return;
     guests.forEach(function (guest) {
@@ -233,6 +232,7 @@ function migrateLegacyGuestRows(rsvpSheet, guestSheet) {
         safeCell(guest.inviterName || row[3]),
         safeCell(guest.guestName),
         guest.above12,
+        ['Yes', 'No'].includes(guest.age4to11) ? guest.age4to11 : '',
       ]);
     });
     migratedCellRows.push(index + 2);
@@ -271,6 +271,7 @@ function validatePayload(data) {
       throw new Error('A guest name is required.');
     }
     if (!['Yes', 'No'].includes(guest.above12)) throw new Error('Guest over-12 answer is required.');
+    if (!['Yes', 'No'].includes(guest.age4to11)) throw new Error('Guest 4–11 answer is required.');
     if (typeof guest.inviterName !== 'string' || !guest.inviterName.trim() || guest.inviterName.length > 120) {
       throw new Error('The inviting person name is required.');
     }

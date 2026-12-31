@@ -166,6 +166,8 @@
         card.querySelector('[data-field="guestName"]').value = guest.guestName || '';
         const ageChoice = card.querySelector(`[data-field="above12"][value="${guest.above12}"]`);
         if (ageChoice) ageChoice.checked = true;
+        const childAgeChoice = card.querySelector(`[data-field="age4to11"][value="${guest.age4to11}"]`);
+        if (childAgeChoice) childAgeChoice.checked = true;
       });
       guestsSection.hidden = false;
     }
@@ -217,7 +219,9 @@
     const card = fragment.querySelector('.guest-card');
     const number = guestList.children.length + 1;
     card.querySelector('.guest-count').textContent = `Guest ${number}`;
-    card.querySelectorAll('[data-field="above12"]').forEach((input) => { input.name = `guestAbove12-${number}`; });
+    ['above12', 'age4to11'].forEach((field) => {
+      card.querySelectorAll(`[data-field="${field}"]`).forEach((input) => { input.name = `guest-${field}-${number}`; });
+    });
     card.querySelector('.remove-guest').addEventListener('click', () => {
       card.remove();
       renumberGuests();
@@ -231,7 +235,9 @@
   function renumberGuests() {
     [...guestList.querySelectorAll('.guest-card')].forEach((card, index) => {
       card.querySelector('.guest-count').textContent = `Guest ${index + 1}`;
-      card.querySelectorAll('[data-field="above12"]').forEach((input) => { input.name = `guestAbove12-${index + 1}`; });
+      ['above12', 'age4to11'].forEach((field) => {
+        card.querySelectorAll(`[data-field="${field}"]`).forEach((input) => { input.name = `guest-${field}-${index + 1}`; });
+      });
     });
     guestsSection.hidden = selectedValue('bringingGuest') !== 'Yes';
   }
@@ -288,7 +294,9 @@
     saveResponseLocally(capturePayload(), false);
   });
   form.addEventListener('change', (event) => {
-    const fieldError = event.target.closest('.field')?.querySelector('.field-error');
+    const container = event.target.closest('.field, .guest-age-field');
+    container?.classList.remove('invalid');
+    const fieldError = container?.querySelector('.field-error');
     if (fieldError) fieldError.textContent = '';
     const groupName = event.target.name;
     if (groupName === 'attending') document.querySelector('[data-error="attending"]').textContent = '';
@@ -298,16 +306,17 @@
   });
 
   function validateForm() {
-    form.querySelectorAll('.field.invalid').forEach((field) => field.classList.remove('invalid'));
+    form.querySelectorAll('.field.invalid, .guest-age-field.invalid').forEach((field) => field.classList.remove('invalid'));
     form.querySelectorAll('[data-error]').forEach((node) => { node.textContent = ''; });
     const attending = selectedValue('attending');
     let invalidInput = null;
-    [...form.querySelectorAll('.field input:required, .field select:required')].forEach((input) => {
+    [...form.querySelectorAll('.field input:required, .field select:required, .guest-age-field input:required')].forEach((input) => {
       if (input.closest('[hidden]')) return;
       if (!input.checkValidity()) {
-        input.closest('.field')?.classList.add('invalid');
+        const container = input.closest('.field, .guest-age-field');
+        container?.classList.add('invalid');
         if (!invalidInput) invalidInput = input;
-        const error = input.closest('.field')?.querySelector('.field-error');
+        const error = container?.querySelector('.field-error');
         if (error) error.textContent = input.validity.typeMismatch ? 'Enter a valid email address.' : 'Please complete this field.';
       }
     });
@@ -330,6 +339,7 @@
     return [...guestList.querySelectorAll('.guest-card')].map((card) => ({
       guestName: card.querySelector('[data-field="guestName"]').value.trim(),
       above12: card.querySelector('[data-field="above12"]:checked')?.value || '',
+      age4to11: card.querySelector('[data-field="age4to11"]:checked')?.value || '',
       inviterName: form.elements.fullName.value.trim(),
     }));
   }

@@ -72,6 +72,8 @@
 .guest-age-field{grid-column:1/-1;min-width:0;border:0;padding:0;margin:2px 0 0}
 .guest-age-field legend{font-weight:600;color:#435c52;margin-bottom:9px}
 .guest-age-field legend b{color:#c16d51}
+.guest-age-field.invalid .choice-card{border-color:#cb7967}
+.guest-age-field.invalid .field-error{display:block;color:#ad5448;font-size:11px;margin-top:7px}
 .guest-age-field .choice-row{grid-template-columns:1fr 1fr}
 .guest-age-field .choice-card{min-height:54px}
 .guest-age-field .choice-card strong{font-size:14px}
