@@ -1,7 +1,7 @@
 const SPREADSHEET_ID = '1OKrpcybB4opJPbnIraFnknG36hvCwsKEXG0_XVPKeqk';
 const SHEET_NAME = 'Program RSVPs';
 const GUEST_SHEET_NAME = 'Guest Details';
-const API_VERSION = 'guest-details-tab-v5';
+const API_VERSION = 'guest-details-tab-v6';
 const RESPONSE_ID_HEADER = 'Response ID';
 const HEADERS = [
   'Submitted at (UTC)',
