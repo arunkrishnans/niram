@@ -166,6 +166,7 @@
         card.querySelector('[data-field="guestName"]').value = guest.guestName || '';
         const ageChoice = card.querySelector(`[data-field="above12"][value="${guest.above12}"]`);
         if (ageChoice) ageChoice.checked = true;
+        updateGuestChildAge(card);
         const childAgeChoice = card.querySelector(`[data-field="age4to11"][value="${guest.age4to11}"]`);
         if (childAgeChoice) childAgeChoice.checked = true;
       });
@@ -227,9 +228,24 @@
       renumberGuests();
       saveResponseLocally(capturePayload(), false);
     });
+    updateGuestChildAge(card);
     guestList.append(fragment);
     guestsSection.hidden = false;
     clearMessage();
+  }
+
+  function updateGuestChildAge(card) {
+    const above12 = card.querySelector('[data-field="above12"]:checked')?.value || '';
+    const childAgeField = card.querySelector('[data-conditional-age]');
+    const childAgeInputs = childAgeField.querySelectorAll('[data-field="age4to11"]');
+    const showChildQuestion = above12 === 'No';
+    childAgeField.hidden = !showChildQuestion;
+    childAgeInputs.forEach((input) => { input.required = showChildQuestion; });
+    if (!showChildQuestion) {
+      childAgeInputs.forEach((input) => { input.checked = false; });
+      childAgeField.classList.remove('invalid');
+      childAgeField.querySelector('.field-error').textContent = '';
+    }
   }
 
   function renumberGuests() {
@@ -300,20 +316,12 @@
     if (fieldError) fieldError.textContent = '';
     const guestCard = event.target.closest('.guest-card');
     if (guestCard && event.target.matches('[data-field="above12"], [data-field="age4to11"]')) {
+      if (event.target.matches('[data-field="above12"]')) updateGuestChildAge(guestCard);
       const ageFields = [...guestCard.querySelectorAll('.guest-age-field')];
       ageFields.forEach((field) => {
         field.classList.remove('invalid');
         field.querySelector('.field-error').textContent = '';
       });
-      const above12 = guestCard.querySelector('[data-field="above12"]:checked')?.value;
-      const age4to11 = guestCard.querySelector('[data-field="age4to11"]:checked')?.value;
-      if (above12 === 'Yes' && age4to11 === 'Yes') {
-        const conflict = 'A guest cannot be both over 12 and between 4–11.';
-        ageFields.forEach((field) => {
-          field.classList.add('invalid');
-          field.querySelector('.field-error').textContent = conflict;
-        });
-      }
     }
     const groupName = event.target.name;
     if (groupName === 'attending') document.querySelector('[data-error="attending"]').textContent = '';
@@ -342,22 +350,14 @@
       guestList.querySelectorAll('.guest-card').forEach((card) => {
         const above12 = card.querySelector('[data-field="above12"]:checked')?.value || '';
         const age4to11 = card.querySelector('[data-field="age4to11"]:checked')?.value || '';
-        const ageFields = [...card.querySelectorAll('.guest-age-field')];
-        let ageError = '';
-        if (!above12 && !age4to11) {
-          ageError = 'Answer at least one age question.';
-          guestAgesValid = false;
-        } else if (above12 === 'Yes' && age4to11 === 'Yes') {
-          ageError = 'A guest cannot be both over 12 and between 4–11.';
+        const childAgeField = card.querySelector('[data-conditional-age]');
+        if (above12 === 'No' && !age4to11) {
+          childAgeField.classList.add('invalid');
+          childAgeField.querySelector('.field-error').textContent = 'Please answer whether the guest is between 4–11 years old.';
           guestAgesValid = false;
         }
-        if (ageError) {
-          ageFields.forEach((field) => {
-            field.classList.add('invalid');
-            field.querySelector('.field-error').textContent = ageError;
-          });
-          if (!invalidInput) invalidInput = ageFields[0].querySelector('input');
-        }
+        if (!above12 && !invalidInput) invalidInput = card.querySelector('[data-field="above12"]');
+        else if (above12 === 'No' && !age4to11 && !invalidInput) invalidInput = childAgeField.querySelector('[data-field="age4to11"]');
       });
     }
     if (!attending) document.querySelector('[data-error="attending"]').textContent = 'Please choose whether you’ll be attending.';
