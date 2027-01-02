@@ -4,6 +4,7 @@
   const form = document.getElementById('rsvp-form');
   const guestInvite = document.getElementById('guest-invite');
   const attendanceDetails = document.getElementById('attendance-details');
+  const foodField = form.querySelector('.food-field');
   const guestsSection = document.getElementById('guests-section');
   const guestList = document.getElementById('guest-list');
   const formMessage = document.getElementById('form-message');
@@ -263,6 +264,8 @@
 
   function updateGuestQuestions() {
     const attending = selectedValue('attending');
+    foodField.classList.remove('invalid');
+    foodField.querySelector('.field-error').textContent = '';
     const adults = form.elements.adultCount;
     const children = form.elements.childCount;
     const guestChoices = form.querySelectorAll('input[name="bringingGuest"]');
@@ -313,7 +316,7 @@
     saveResponseLocally(capturePayload(), false);
   });
   form.addEventListener('change', (event) => {
-    const container = event.target.closest('.field, .guest-age-field');
+    const container = event.target.closest('.field, .guest-age-field, .food-field');
     container?.classList.remove('invalid');
     const fieldError = container?.querySelector('.field-error');
     if (fieldError) fieldError.textContent = '';
@@ -364,15 +367,20 @@
       });
     }
     if (!attending) document.querySelector('[data-error="attending"]').textContent = 'Please choose whether you’ll be attending.';
+    const foodValid = attending !== 'Yes' || Boolean(selectedValue('foodPreference'));
+    foodField.classList.toggle('invalid', !foodValid);
+    if (!foodValid) foodField.querySelector('.field-error').textContent = 'Please choose your main food preference.';
     if (!selectedValue('bringingGuest')) document.querySelector('[data-error="bringingGuest"]').textContent = 'Please choose yes or no.';
     const valid = form.elements.fullName.checkValidity()
       && form.elements.adultCount.checkValidity()
       && form.elements.childCount.checkValidity()
       && Boolean(attending)
+      && foodValid
       && Boolean(selectedValue('bringingGuest'))
       && (selectedValue('bringingGuest') !== 'Yes' || (guestList.children.length > 0 && [...guestList.querySelectorAll('input:required, select:required')].every((input) => input.checkValidity()) && guestAgesValid));
     if (!valid && invalidInput) invalidInput.focus({ preventScroll: false });
     else if (!attending) form.querySelector('input[name="attending"]')?.focus();
+    else if (!foodValid) form.querySelector('input[name="foodPreference"]')?.focus();
     else if (!selectedValue('bringingGuest')) form.querySelector('input[name="bringingGuest"]')?.focus();
     return valid;
   }
@@ -453,7 +461,7 @@
       input.disabled = false;
       input.readOnly = false;
     });
-    form.querySelectorAll('.field.invalid').forEach((field) => field.classList.remove('invalid'));
+    form.querySelectorAll('.field.invalid, .food-field.invalid').forEach((field) => field.classList.remove('invalid'));
     form.querySelectorAll('.field-error, [data-error]').forEach((error) => { error.textContent = ''; });
     updateSavedStatus();
     clearMessage();

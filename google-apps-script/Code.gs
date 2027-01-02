@@ -1,7 +1,7 @@
 const SPREADSHEET_ID = '1OKrpcybB4opJPbnIraFnknG36hvCwsKEXG0_XVPKeqk';
 const SHEET_NAME = 'Program RSVPs';
 const GUEST_SHEET_NAME = 'Guest Details';
-const API_VERSION = 'guest-details-tab-v9';
+const API_VERSION = 'required-food-v11';
 const RESPONSE_ID_HEADER = 'Response ID';
 const HEADERS = [
   'Submitted at (UTC)',
@@ -261,6 +261,7 @@ function validatePayload(data) {
   if (data.attending === 'Yes' && data.adultCount < 1) throw new Error('At least one adult attendee is required.');
   if (data.attending === 'No' && (data.adultCount !== 0 || data.childCount !== 0)) throw new Error('Attendance counts must be zero for a declined RSVP.');
   if (!['', 'Vegetarian', 'Non-Vegetarian'].includes(data.foodPreference)) throw new Error('Invalid food preference.');
+  if (data.attending === 'Yes' && !data.foodPreference) throw new Error('Food preference is required for an attending RSVP.');
   if (data.bringingGuest !== 'Yes' && data.bringingGuest !== 'No') throw new Error('Invalid guest choice.');
   if (!Array.isArray(data.guests) || data.guests.length > 12) throw new Error('Invalid guest list.');
   if (data.attending !== 'Yes' && (data.bringingGuest !== 'No' || data.guests.length)) throw new Error('Guests require an attending RSVP.');

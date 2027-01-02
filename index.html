@@ -9,9 +9,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=rsvp-loader-v10" />
-    <script src="config.js?v=guest-age-conditional-v9" defer></script>
-    <script src="app.js?v=rsvp-loader-v10" defer></script>
+    <link rel="stylesheet" href="styles.css?v=required-food-v11" />
+    <script src="config.js?v=required-food-v11" defer></script>
+    <script src="app.js?v=required-food-v11" defer></script>
   </head>
   <body>
     <div class="ambient" aria-hidden="true"><span>✦</span><span>✧</span><span>✳</span><span>✦</span><span>✧</span><span>✳</span></div>
@@ -39,7 +39,7 @@
               <label class="field"><span>How many individuals over the age of 12 (including yourself) from your family will be attending? <b>*</b></span><input type="number" name="adultCount" min="1" max="50" inputmode="numeric" placeholder="Number of people" required /><small class="field-error"></small></label>
               <label class="field"><span>How many children between the ages of 4 and 11 from your family will be attending?</span><input type="number" name="childCount" min="0" max="50" inputmode="numeric" placeholder="Number of children" /><small class="field-error"></small></label>
             </div>
-            <fieldset class="food-field"><legend>What is your main food preference?</legend><div class="choice-row"><label class="choice-card"><input type="radio" name="foodPreference" value="Vegetarian" /><span class="choice-emoji">🥗</span><span><strong>Vegetarian</strong></span><span class="radio-indicator"></span></label><label class="choice-card"><input type="radio" name="foodPreference" value="Non-Vegetarian" /><span class="choice-emoji">🍗</span><span><strong>Non-Vegetarian</strong></span><span class="radio-indicator"></span></label></div></fieldset>
+            <fieldset class="food-field"><legend>What is your main food preference? <b>*</b></legend><div class="choice-row"><label class="choice-card"><input type="radio" name="foodPreference" value="Vegetarian" required aria-describedby="food-preference-error" /><span class="choice-emoji">🥗</span><span><strong>Vegetarian</strong></span><span class="radio-indicator"></span></label><label class="choice-card"><input type="radio" name="foodPreference" value="Non-Vegetarian" required aria-describedby="food-preference-error" /><span class="choice-emoji">🍗</span><span><strong>Non-Vegetarian</strong></span><span class="radio-indicator"></span></label></div><small class="field-error" id="food-preference-error" data-error="foodPreference"></small></fieldset>
           </div>
           <div class="guest-invite" id="guest-invite">
             <div class="guest-question"><div class="guest-icon">＋</div><div><strong>Are you bringing any guest?</strong><small>If yes, add their details below.</small></div><b>*</b></div>
