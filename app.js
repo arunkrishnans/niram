@@ -9,6 +9,9 @@
   const formMessage = document.getElementById('form-message');
   const successPanel = document.getElementById('success-panel');
   const submitButton = form.querySelector('[type="submit"]');
+  const submissionLoader = document.getElementById('rsvp-loader');
+  const submissionStatus = document.getElementById('rsvp-loader-status');
+  let isSubmitting = false;
   const maxGuests = 12;
   const storageKey = `niram-rsvp:${settings.CURRENT_EVENT}`;
   const retentionMs = 40 * 24 * 60 * 60 * 1000;
@@ -384,8 +387,11 @@
     }));
   }
 
+  submissionLoader.addEventListener('cancel', (event) => event.preventDefault());
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
     clearMessage();
     if (!validateForm()) {
       showMessage('Please check the highlighted fields and complete your RSVP.');
@@ -401,9 +407,15 @@
     payload.responseId = response.responseId;
     submitButton.disabled = true;
     submitButton.querySelector('span:first-child').textContent = 'Sending…';
+    isSubmitting = true;
     try {
+      submissionStatus.textContent = 'Sending your response...';
+      form.setAttribute('aria-busy', 'true');
+      document.body.classList.add('is-submitting');
+      submissionLoader.showModal();
       const body = new URLSearchParams({ payload: JSON.stringify(payload) });
       await fetch(settings.GOOGLE_APPS_SCRIPT_URL, { method: 'POST', mode: 'no-cors', body });
+      submissionStatus.textContent = 'Confirming your RSVP with the organizer...';
       const confirmed = await confirmSavedOnServer(response.responseId);
       if (!confirmed) throw new Error('The RSVP was not confirmed in Google Sheets.');
       saveResponseLocally(payload, true);
@@ -413,8 +425,14 @@
     } catch (error) {
       showMessage('We couldn’t confirm this RSVP in Google Sheets. Your answers are saved in this browser. Please check the connection or ask the organizer before retrying.');
     } finally {
+      submissionLoader.close();
+      document.body.classList.remove('is-submitting');
+      form.removeAttribute('aria-busy');
+      isSubmitting = false;
       submitButton.disabled = false;
       updateSavedStatus();
+      const focusTarget = form.hidden ? document.getElementById('edit-response') : submitButton;
+      focusTarget.focus({ preventScroll: true });
     }
   });
 

@@ -9,9 +9,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=guest-age-conditional-v9" />
+    <link rel="stylesheet" href="styles.css?v=rsvp-loader-v10" />
     <script src="config.js?v=guest-age-conditional-v9" defer></script>
-    <script src="app.js?v=guest-age-conditional-v9" defer></script>
+    <script src="app.js?v=rsvp-loader-v10" defer></script>
   </head>
   <body>
     <div class="ambient" aria-hidden="true"><span>✦</span><span>✧</span><span>✳</span><span>✦</span><span>✧</span><span>✳</span></div>
@@ -54,6 +54,15 @@
       </section>
       <footer class="page-footer"><span>Made by Arun Krishnan</span><span id="footer-event">NIRAM Celebration</span></footer>
     </main>
+    <dialog class="rsvp-loader" id="rsvp-loader" aria-labelledby="rsvp-loader-title" aria-describedby="rsvp-loader-note">
+      <div class="rsvp-loader-card">
+        <div class="rsvp-loader-art" aria-hidden="true"><span class="rsvp-loader-ring"></span><svg viewBox="0 0 48 48" fill="none"><rect x="7" y="12" width="34" height="24" rx="4" /><path d="m8 15 16 12 16-12" /></svg></div>
+        <h2 id="rsvp-loader-title" tabindex="-1" autofocus>Sending your RSVP</h2>
+        <p id="rsvp-loader-status" role="status" aria-live="polite" aria-atomic="true">Sending your response...</p>
+        <div class="rsvp-loader-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p id="rsvp-loader-note">Please keep this page open. This may take a few moments.</p>
+      </div>
+    </dialog>
     <template id="guest-template"><article class="guest-card"><div class="guest-card-top"><span class="guest-count">Guest</span><button type="button" class="remove-guest" aria-label="Remove guest">Remove</button></div><div class="field-grid"><label class="field field-wide"><span>Guest name <b>*</b></span><input data-field="guestName" placeholder="Enter guest’s full name" required maxlength="120" /><small class="field-error"></small></label><fieldset class="guest-age-field field-wide"><legend>Is the guest above 12 years old? <b>*</b></legend><div class="choice-row compact"><label class="choice-card"><input data-field="above12" type="radio" value="Yes" required /><span><strong>Yes</strong></span><span class="radio-indicator"></span></label><label class="choice-card"><input data-field="above12" type="radio" value="No" required /><span><strong>No</strong></span><span class="radio-indicator"></span></label></div><small class="field-error"></small></fieldset><fieldset class="guest-age-field field-wide" data-conditional-age hidden><legend>Is the guest between 4–11 years old? <b>*</b></legend><div class="choice-row compact"><label class="choice-card"><input data-field="age4to11" type="radio" value="Yes" /><span><strong>Yes</strong></span><span class="radio-indicator"></span></label><label class="choice-card"><input data-field="age4to11" type="radio" value="No" /><span><strong>No</strong></span><span class="radio-indicator"></span></label></div><small class="field-error"></small></fieldset></div></article></template>
   </body>
 </html>

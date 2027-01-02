@@ -99,3 +99,20 @@
 .draft-status{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px;padding:12px 14px;border:1px solid #c8dfd0;border-radius:10px;background:#f1f8f2;color:#315e46;font-size:13px;line-height:1.45}
 .draft-status button{flex:none;border:0;background:transparent;color:#315e46;text-decoration:underline;text-underline-offset:2px;font:600 12px 'DM Sans',sans-serif;padding:5px}
 @media(max-width:520px){.draft-status{align-items:flex-start;flex-direction:column;font-size:12px}.draft-status button{padding-left:0}}
+body.is-submitting{overflow:hidden}
+.rsvp-loader{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:24px;border:0;background:transparent;color:var(--ink);overscroll-behavior:contain;cursor:wait}
+.rsvp-loader[open]{display:grid;place-items:center}
+.rsvp-loader::backdrop{background:rgba(16,35,31,.62);backdrop-filter:blur(6px)}
+.rsvp-loader-card{width:min(100%,380px);padding:32px 24px;border:1px solid var(--border);border-radius:22px;background:var(--surface);box-shadow:0 24px 70px rgba(0,0,0,.22);text-align:center}
+.rsvp-loader-art{position:relative;display:grid;place-items:center;width:88px;height:88px;margin:0 auto 22px;border-radius:50%;background:var(--soft)}
+.rsvp-loader-ring{position:absolute;inset:0;border:3px solid var(--soft);border-top-color:var(--green);border-right-color:var(--accent);border-radius:50%;animation:orbit 1.4s linear infinite}
+.rsvp-loader-art svg{width:46px;height:46px;stroke:var(--green);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rsvp-loader-card h2{margin:0 0 12px;color:var(--deep);font:600 26px/1.25 'Playfair Display',serif;outline:none}
+.rsvp-loader-card p{margin:0;font-size:14px;line-height:1.6}
+.rsvp-loader-card #rsvp-loader-note{font-size:12px;color:#65716c}
+.rsvp-loader-dots{display:flex;justify-content:center;gap:7px;margin:20px 0}
+.rsvp-loader-dots span{width:7px;height:7px;border-radius:50%;background:var(--green);animation:rsvp-loader-bounce 1.2s ease-in-out infinite}
+.rsvp-loader-dots span:nth-child(2){animation-delay:.15s}
+.rsvp-loader-dots span:nth-child(3){animation-delay:.3s}
+@keyframes rsvp-loader-bounce{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-6px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.rsvp-loader-ring,.rsvp-loader-dots span{animation:none}}
